@@ -275,11 +275,14 @@ namespace TMPEffects.Components.Mediator
 #endif
 
             Vector2[] uvs2 = info.meshInfo[mIndex].uvs2;
+            bool convertToLinear = Text is TextMeshPro && QualitySettings.activeColorSpace == ColorSpace.Linear;
 
             for (int j = 0; j < 4; j++)
             {
                 verts[vIndex + j] = CharData[index].mesh.GetPosition(j);
-                colors[vIndex + j] = CharData[index].mesh.GetColor(j);
+
+                Color32 color = CharData[index].mesh.GetColor(j);
+                colors[vIndex + j] = convertToLinear ? GammaToLinear(color) : color;
 
 #if TMPRO_3_2_0_PRE_10_OR_NEWER || UNITY_2023_2_OR_NEWER
                 Vector4 current = uvs0[vIndex + j];
@@ -300,6 +303,16 @@ namespace TMPEffects.Components.Mediator
         private object visibilityProcessor = null;
         private bool disposed = false;
         bool settingText = false;
+        
+        private Color32 GammaToLinear(Color32 c)
+        {
+            return new Color32(GammaToLinear(c.r), GammaToLinear(c.g), GammaToLinear(c.b), c.a);
+        }
+
+        private byte GammaToLinear(byte value)
+        {
+            return (byte)Mathf.RoundToInt(Mathf.GammaToLinearSpace(value / 255f) * 255f);
+        }
 
         private void OnTextChanged(UnityEngine.Object obj)
         {
